@@ -211,24 +211,7 @@ func main() {
 	r.HandleFunc("/function/{name:["+NameExpression+"]+}/", functionProxy)
 	r.HandleFunc("/function/{name:["+NameExpression+"]+}/{params:.*}", functionProxy)
 
-	r.HandleFunc("/system/info", faasHandlers.InfoHandler).Methods(http.MethodGet)
-	r.HandleFunc("/system/telemetry", faasHandlers.TelemetryHandler).Methods(http.MethodGet)
-
-	r.HandleFunc("/system/alert", faasHandlers.Alert).Methods(http.MethodPost)
-
-	r.HandleFunc("/system/function/{name:["+NameExpression+"]+}", faasHandlers.FunctionStatus).Methods(http.MethodGet)
-	r.HandleFunc("/system/functions", faasHandlers.ListFunctions).Methods(http.MethodGet)
-	r.HandleFunc("/system/functions", faasHandlers.DeployFunction).Methods(http.MethodPost)
-	r.HandleFunc("/system/functions", faasHandlers.DeleteFunction).Methods(http.MethodDelete)
-	r.HandleFunc("/system/functions", faasHandlers.UpdateFunction).Methods(http.MethodPut)
-	r.HandleFunc("/system/scale-function/{name:["+NameExpression+"]+}", faasHandlers.ScaleFunction).Methods(http.MethodPost)
-
-	r.HandleFunc("/system/secrets", faasHandlers.SecretHandler).Methods(http.MethodGet, http.MethodPut, http.MethodPost, http.MethodDelete)
-	r.HandleFunc("/system/logs", faasHandlers.LogProxyHandler).Methods(http.MethodGet)
-
-	r.HandleFunc("/system/namespaces", faasHandlers.NamespaceListerHandler).Methods(http.MethodGet)
-	r.HandleFunc("/system/namespace/{namespace:["+NameExpression+"]*}", faasHandlers.NamespaceMutatorHandler).
-		Methods(http.MethodPost, http.MethodDelete, http.MethodPut, http.MethodGet)
+	registerSystemRoutes(r, faasHandlers)
 
 	if faasHandlers.QueuedProxy != nil {
 		r.HandleFunc("/async-function/{name:["+NameExpression+"]+}/", faasHandlers.QueuedProxy).Methods(http.MethodPost)
@@ -294,4 +277,29 @@ func runMetricsServer() {
 	}
 
 	log.Fatal(s.ListenAndServe())
+}
+
+func registerSystemRoutes(r *mux.Router, faasHandlers types.HandlerSet) {
+	// Limit browser origin checks to management requests. Functions control their own cross-origin access.
+	system := r.PathPrefix("/system").Subrouter()
+	system.Use(http.NewCrossOriginProtection().Handler)
+
+	system.HandleFunc("/info", faasHandlers.InfoHandler).Methods(http.MethodGet)
+	system.HandleFunc("/telemetry", faasHandlers.TelemetryHandler).Methods(http.MethodGet)
+
+	system.HandleFunc("/alert", faasHandlers.Alert).Methods(http.MethodPost)
+
+	system.HandleFunc("/function/{name:["+NameExpression+"]+}", faasHandlers.FunctionStatus).Methods(http.MethodGet)
+	system.HandleFunc("/functions", faasHandlers.ListFunctions).Methods(http.MethodGet)
+	system.HandleFunc("/functions", faasHandlers.DeployFunction).Methods(http.MethodPost)
+	system.HandleFunc("/functions", faasHandlers.DeleteFunction).Methods(http.MethodDelete)
+	system.HandleFunc("/functions", faasHandlers.UpdateFunction).Methods(http.MethodPut)
+	system.HandleFunc("/scale-function/{name:["+NameExpression+"]+}", faasHandlers.ScaleFunction).Methods(http.MethodPost)
+
+	system.HandleFunc("/secrets", faasHandlers.SecretHandler).Methods(http.MethodGet, http.MethodPut, http.MethodPost, http.MethodDelete)
+	system.HandleFunc("/logs", faasHandlers.LogProxyHandler).Methods(http.MethodGet)
+
+	system.HandleFunc("/namespaces", faasHandlers.NamespaceListerHandler).Methods(http.MethodGet)
+	system.HandleFunc("/namespace/{namespace:["+NameExpression+"]*}", faasHandlers.NamespaceMutatorHandler).
+		Methods(http.MethodPost, http.MethodDelete, http.MethodPut, http.MethodGet)
 }
