@@ -30,7 +30,7 @@ COPY plugin         plugin
 COPY version        version
 COPY scaling        scaling
 COPY pkg            pkg
-COPY main.go        .
+COPY main.go main_test.go ./
 
 RUN license-check -path ./ --verbose=false "Alex Ellis" "OpenFaaS Authors" "OpenFaaS Author(s)"
 
